@@ -1,12 +1,10 @@
 <?php declare(strict_types=1);
 namespace Neko;
 
-use DivisionByZeroError;
 use InvalidArgumentException;
 use function intdiv;
 use function max;
 use function min;
-use const M_PI;
 
 /**
  * Provides methods for common mathematical operations.
@@ -14,98 +12,54 @@ use const M_PI;
 final class Math
 {
     /**
-     * Returns the value clamped to the inclusive range of min and max.
+     * Returns the value clamped to the inclusive range between a minimum and maximum.
      *
-     * @param int|float $value The value to be clamped.
+     * @param int|float $value The value to clamp.
      * @param int|float $min The lower bound of the range.
      * @param int|float $max The upper bound of the range.
      *
-     * @return int|float
-     * @throws InvalidArgumentException if `$min > $max`.
+     * @return int|float The value if it lies within the range; otherwise, the nearest bound.
+     *
+     * @throws InvalidArgumentException If the minimum value is greater than the maximum.
      */
     public static function clamp(int|float $value, int|float $min, int|float $max): int|float
     {
         if ($min > $max) {
-            throw new InvalidArgumentException('Minimum value cannot be greater than the maximum value');
+            throw new InvalidArgumentException("Minimum value '$min' cannot be greater than the maximum value '$max'");
         }
 
         return max($min, min($value, $max));
     }
 
     /**
-     * Returns the value clamped to the inclusive range of 0 and 1.
+     * Returns the value clamped to the inclusive range between 0 and 1.
      *
-     * @param float $value The value to be clamped.
+     * @param float $value The value to clamp.
      *
-     * @return float
+     * @return float The value if it lies within the range; otherwise, the nearest bound.
      */
     public static function clamp01(float $value): float
     {
-        return self::clamp($value, 0.0, 1.0);
+        return Math::clamp($value, 0.0, 1.0);
     }
 
     /**
-     * Calculates the quotient and remainder of two numbers.
+     * Returns the quotient of two integers and passes back the remainder.
      *
      * @param int $a The dividend.
      * @param int $b The divisor.
-     * @param int|null $result OUT: the remainder.
+     * @param int|null $remainder [out] Receives the remainder of the division, which has the sign of the dividend.
      *
-     * @return int The quotient of the division.
-     * @throws DivisionByZeroError if the divisor is zero.
+     * @return int The quotient, truncated toward zero.
+     *
+     * @throws \ArithmeticError If the dividend is `PHP_INT_MIN` and the divisor is -1.
+     * @throws \DivisionByZeroError If the divisor is zero.
      */
-    public static function divRem(int $a, int $b, ?int &$result): int
+    public static function divRem(int $a, int $b, ?int &$remainder): int
     {
-        $div = intdiv($a, $b);
-        $result = $a - ($div * $b);
-        return $div;
-    }
-
-    /**
-     * Calculates the $n-th factorial.
-     *
-     * @param int $n The value to calculate its factorial.
-     *
-     * @return int
-     * @throws InvalidArgumentException if $n is negative.
-     */
-    public static function factorial(int $n): int
-    {
-        if ($n < 0) {
-            throw new InvalidArgumentException('$n must be greater than or equal to zero');
-        }
-
-        $result = 1;
-        while ($n > 0) {
-            $result *= $n;
-            $n--;
-        }
-
-        return $result;
-    }
-
-    /**
-     * Converts an angle in degrees to its equivalent in radians.
-     *
-     * @param float $degrees The angle in degrees.
-     *
-     * @return float
-     */
-    public static function toRadians(float $degrees): float
-    {
-        return $degrees * (M_PI / 180);
-    }
-
-    /**
-     * Converts an angle in radians to its equivalent in degrees.
-     *
-     * @param float $radians The angle in radians.
-     *
-     * @return float
-     */
-    public static function toDegrees(float $radians): float
-    {
-        return $radians * (180 / M_PI);
+        $quotient = intdiv($a, $b);
+        $remainder = $a % $b;
+        return $quotient;
     }
 
     /**
