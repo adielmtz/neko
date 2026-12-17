@@ -2,18 +2,19 @@
 namespace Neko;
 
 /**
- * Defines a method for performing comparisons between types.
+ * Defines the common interface for objects that impose a total order on instances of their type.
  */
-interface Comparable
+interface Comparable extends Equatable
 {
     /**
-     * Compares this object with another value and returns an integer indicating the order.
+     * Compares this object with another value to determine their relative order.
      *
-     * @param mixed $other The value to compare.
+     * @param mixed $other The value to compare with this object.
      *
-     * @return int Returns a value less than zero if this instance is less than the other value.
-     * Returns zero if this instance is equal to the other value.
-     * Returns a value greater than zero if this instance is greater than the other value.
+     * @return int A value less than zero if this object precedes the other value, zero if both occupy the same
+     * position in the order, or a value greater than zero if this object follows the other value.
+     *
+     * @throws \InvalidArgumentException If the other value is not null and cannot be compared with this object.
      */
     public function compareTo(mixed $other): int;
 }

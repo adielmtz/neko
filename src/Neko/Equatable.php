@@ -2,16 +2,12 @@
 namespace Neko;
 
 /**
- * Defines a method that can determine the equality of two objects.
+ * Defines the common interface for objects that can determine whether they are equal to another value.
  */
 interface Equatable
 {
     /**
-     * Returns true if this object is equal to another value.
-     *
-     * @param mixed $other The value to compare.
-     *
-     * @return bool
+     * Determines whether this object is equal to another value.
      */
     public function equals(mixed $other): bool;
 }
