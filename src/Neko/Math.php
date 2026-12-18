@@ -1,12 +1,11 @@
 <?php declare(strict_types=1);
 namespace Neko;
 
-use DivisionByZeroError;
-use InvalidArgumentException;
-use function intdiv;
+use ValueError;
+use function is_float;
+use function is_nan;
 use function max;
 use function min;
-use const M_PI;
 
 /**
  * Provides methods for common mathematical operations.
@@ -14,98 +13,59 @@ use const M_PI;
 final class Math
 {
     /**
-     * Returns the value clamped to the inclusive range of min and max.
+     * Returns the value clamped to the inclusive range between a minimum and maximum.
      *
-     * @param int|float $value The value to be clamped.
-     * @param int|float $min The lower bound of the range.
-     * @param int|float $max The upper bound of the range.
+     * Values are compared numerically, so ints and floats can be mixed. The result
+     * is whichever argument was chosen, unchanged: `$value` if it lies within the
+     * range, otherwise `$min` or `$max`. Because of this, the result's type may differ
+     * from the type of `$value`. For example, `clamp(-1, 0.0, 10)` returns `0.0`
+     * (a float), while `clamp(5, 0.0, 10)` returns `5` (an int).
      *
-     * @return int|float
-     * @throws InvalidArgumentException if `$min > $max`.
+     * If `$value` is NAN, it is returned unchanged. The bounds are still validated first.
+     *
+     * @param int|float $value The value to clamp.
+     * @param int|float $min The lower bound of the range. Must not be NAN.
+     * @param int|float $max The upper bound of the range. Must not be NAN.
+     *
+     * @return int|float The value if it lies within the range, NAN if the value is NAN;
+     *                   otherwise, the nearest bound.
+     *
+     * @throws ValueError If `$min` or `$max` is NAN, or if `$min` is greater than `$max`.
      */
     public static function clamp(int|float $value, int|float $min, int|float $max): int|float
     {
+        if (is_float($min) && is_nan($min)) {
+            throw new ValueError('Argument #2 ($min) must not be NAN');
+        }
+
+        if (is_float($max) && is_nan($max)) {
+            throw new ValueError('Argument #3 ($max) must not be NAN');
+        }
+
         if ($min > $max) {
-            throw new InvalidArgumentException('Minimum value cannot be greater than the maximum value');
+            throw new ValueError('Argument #2 ($min) must be smaller than or equal to argument #3 ($max)');
+        }
+
+        if (is_float($value) && is_nan($value)) {
+            return $value;
         }
 
         return max($min, min($value, $max));
     }
 
     /**
-     * Returns the value clamped to the inclusive range of 0 and 1.
+     * Returns the value clamped to the inclusive range between 0 and 1.
      *
-     * @param float $value The value to be clamped.
+     * If `$value` is NAN, it is returned unchanged.
      *
-     * @return float
+     * @param float $value The value to clamp.
+     *
+     * @return float The value if it lies within the range, NAN if the value is NAN;
+     *               otherwise, the nearest bound (0.0 or 1.0).
      */
     public static function clamp01(float $value): float
     {
         return self::clamp($value, 0.0, 1.0);
-    }
-
-    /**
-     * Calculates the quotient and remainder of two numbers.
-     *
-     * @param int $a The dividend.
-     * @param int $b The divisor.
-     * @param int|null $result OUT: the remainder.
-     *
-     * @return int The quotient of the division.
-     * @throws DivisionByZeroError if the divisor is zero.
-     */
-    public static function divRem(int $a, int $b, ?int &$result): int
-    {
-        $div = intdiv($a, $b);
-        $result = $a - ($div * $b);
-        return $div;
-    }
-
-    /**
-     * Calculates the $n-th factorial.
-     *
-     * @param int $n The value to calculate its factorial.
-     *
-     * @return int
-     * @throws InvalidArgumentException if $n is negative.
-     */
-    public static function factorial(int $n): int
-    {
-        if ($n < 0) {
-            throw new InvalidArgumentException('$n must be greater than or equal to zero');
-        }
-
-        $result = 1;
-        while ($n > 0) {
-            $result *= $n;
-            $n--;
-        }
-
-        return $result;
-    }
-
-    /**
-     * Converts an angle in degrees to its equivalent in radians.
-     *
-     * @param float $degrees The angle in degrees.
-     *
-     * @return float
-     */
-    public static function toRadians(float $degrees): float
-    {
-        return $degrees * (M_PI / 180);
-    }
-
-    /**
-     * Converts an angle in radians to its equivalent in degrees.
-     *
-     * @param float $radians The angle in radians.
-     *
-     * @return float
-     */
-    public static function toDegrees(float $radians): float
-    {
-        return $radians * (180 / M_PI);
     }
 
     /**

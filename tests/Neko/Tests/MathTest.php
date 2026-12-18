@@ -1,109 +1,136 @@
 <?php declare(strict_types=1);
 namespace Neko\Tests;
 
-use InvalidArgumentException;
 use Neko\Math;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
-use const M_PI;
+use ValueError;
+use const INF;
+use const NAN;
+use const PHP_INT_MAX;
+use const PHP_INT_MIN;
 
+#[CoversClass(Math::class)]
 final class MathTest extends TestCase
 {
-    #region Math::clamp() tests
-    public function testClampReturnsTheValue(): void
+#region clamp()
+    public static function clampProvider(): iterable
     {
-        $min = 50;
-        $max = 100;
-        $val = 60; // Expected
-        $this->assertSame($val, Math::clamp($val, $min, $max));
+        // Integers
+        yield 'int within range' => [5, 0, 10, 5];
+        yield 'int below range' => [-5, 0, 10, 0];
+        yield 'int above range' => [15, 0, 10, 10];
+        yield 'int equal to min' => [0, 0, 10, 0];
+        yield 'int equal to max' => [10, 0, 10, 10];
+        yield 'int negative range' => [-15, -10, -5, -10];
+        yield 'int min equals max' => [7, 3, 3, 3];
+        yield 'int extreme values' => [PHP_INT_MIN, PHP_INT_MIN + 1, PHP_INT_MAX, PHP_INT_MIN + 1];
+
+        // Floats
+        yield 'float within range' => [0.5, 0.0, 1.0, 0.5];
+        yield 'float below range' => [-0.5, 0.0, 1.0, 0.0];
+        yield 'float above range' => [1.5, 0.0, 1.0, 1.0];
+        yield 'float negative range' => [-2.5, -2.0, -1.0, -2.0];
+
+        // Infinities
+        yield 'INF clamped to max' => [INF, 0.0, 1.0, 1.0];
+        yield '-INF clamped to min' => [-INF, 0.0, 1.0, 0.0];
+        yield 'infinite bounds' => [42, -INF, INF, 42];
+        yield 'INF within infinite bounds' => [INF, -INF, INF, INF];
+
+        // Mixed types: the chosen argument is returned unchanged, with its own type
+        yield 'int value, float bounds, within' => [5, 0.0, 10.0, 5];
+        yield 'int value, float bounds, below' => [-1, 0.0, 10.0, 0.0];
+        yield 'float value, int bounds, within' => [5.5, 0, 10, 5.5];
+        yield 'float value, int bounds, above' => [10.5, 0, 10, 10];
     }
 
-    public function testClampReturnsTheMinimumValue(): void
+    #[DataProvider('clampProvider')]
+    public function testClamp(int|float $value, int|float $min, int|float $max, int|float $expected): void
     {
-        $min = 50; // Expected
-        $max = 100;
-        $val = 1;
-        $this->assertSame($min, Math::clamp($val, $min, $max));
+        self::assertSame($expected, Math::clamp($value, $min, $max));
     }
 
-    public function testClampReturnsTheMaximumValue(): void
+    public function testClampReturnsNanWhenValueIsNan(): void
     {
-        $min = 50;
-        $max = 100; // Expected
-        $val = 500;
-        $this->assertSame($max, Math::clamp($val, $min, $max));
+        self::assertNan(Math::clamp(NAN, 0, 10));
+        self::assertNan(Math::clamp(NAN, 0.0, 1.0));
+        self::assertNan(Math::clamp(NAN, -INF, INF));
     }
 
-    public function testClampThrowsExceptionIfMinIsGreaterThanMax(): void
+    public function testClampThrowsWhenMinIsNan(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $min = 100;
-        $max = 50;
-        $val = 1;
-        Math::clamp($val, $min, $max);
-    }
-    #endregion
+        $this->expectException(ValueError::class);
+        $this->expectExceptionMessageIs('Argument #2 ($min) must not be NAN');
 
-    #region Math::clamp01() tests
-    public function testClamp01(): void
-    {
-        $value = 0.3;
-        $this->assertSame($value, Math::clamp01($value));
+        Math::clamp(5, NAN, 10);
     }
 
-    public function testClamp01Returns1(): void
+    public function testClampThrowsWhenMaxIsNan(): void
     {
-        $this->assertSame(1.0, Math::clamp01(M_PI));
+        $this->expectException(ValueError::class);
+        $this->expectExceptionMessageIs('Argument #3 ($max) must not be NAN');
+
+        Math::clamp(5, 0, NAN);
     }
 
-    public function testClamp01Returns0(): void
+    public function testClampThrowsWhenMinIsGreaterThanMax(): void
     {
-        $this->assertSame(0.0, Math::clamp01(-M_PI));
-    }
-    #endregion
+        $this->expectException(ValueError::class);
+        $this->expectExceptionMessageIs('Argument #2 ($min) must be smaller than or equal to argument #3 ($max)');
 
-    #region Math::divRem() tests
-    public function testDivRemBasic(): void
-    {
-        $div = Math::divRem(4, 2, $remainder);
-        $this->assertSame(2, $div);
-        $this->assertSame(0, $remainder);
-
-        $div = Math::divRem(1, 3, $remainder);
-        $this->assertSame(0, $div);
-        $this->assertSame(1, $remainder);
-
-        $div = Math::divRem(0, 1, $remainder);
-        $this->assertSame(0, $div);
-        $this->assertSame(0, $remainder);
-    }
-    #endregion
-
-    #region Math::factorial() tests
-    public function testFactorialWithFirst10Values(): void
-    {
-        $factorial_table = [
-            0 => 1,
-            1 => 1,
-            2 => 2,
-            3 => 6,
-            4 => 24,
-            5 => 120,
-            6 => 720,
-            7 => 5040,
-            8 => 40320,
-            9 => 362880,
-            10 => 3628800,
-        ];
-
-        foreach ($factorial_table as $n => $expected) {
-            $this->assertSame($expected, Math::factorial($n));
-        }
+        Math::clamp(5, 10, 0);
     }
 
-    public function testFactorialThrowsExceptionIfTheArgumentIsANegativeNumber(): void
+    public function testClampThrowsWhenMinIsGreaterThanMaxWithMixedTypes(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        Math::factorial(-1);
+        $this->expectException(ValueError::class);
+
+        Math::clamp(5, 1.5, 1);
     }
-    #endregion
+
+    public function testClampValidatesBoundsBeforeHandlingNanValue(): void
+    {
+        $this->expectException(ValueError::class);
+
+        Math::clamp(NAN, 10, 0);
+    }
+#endregion
+
+#region clamp01()
+    public static function clamp01Provider(): iterable
+    {
+        yield 'within range' => [0.5, 0.5];
+        yield 'zero' => [0.0, 0.0];
+        yield 'one' => [1.0, 1.0];
+        yield 'below range' => [-0.1, 0.0];
+        yield 'above range' => [1.1, 1.0];
+        yield 'large negative' => [-1e300, 0.0];
+        yield 'large positive' => [1e300, 1.0];
+        yield 'INF' => [INF, 1.0];
+        yield '-INF' => [-INF, 0.0];
+        yield 'smallest positive float' => [5e-324, 5e-324];
+    }
+
+    #[DataProvider('clamp01Provider')]
+    public function testClamp01(float $value, float $expected): void
+    {
+        self::assertSame($expected, Math::clamp01($value));
+    }
+
+    public function testClamp01ReturnsNanWhenValueIsNan(): void
+    {
+        self::assertNan(Math::clamp01(NAN));
+    }
+
+    public function testClamp01AlwaysReturnsFloatForIntArgument(): void
+    {
+        // Ints are widened to float on the way in, even under strict_types.
+        self::assertSame(1.0, Math::clamp01(1));
+        self::assertSame(0.0, Math::clamp01(0));
+        self::assertSame(1.0, Math::clamp01(5));
+        self::assertSame(0.0, Math::clamp01(-5));
+    }
+#endregion
 }
