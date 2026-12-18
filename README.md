@@ -1,2 +1,2 @@
 # Neko
-A class library for PHP 8.3+
+A class library for PHP 8.5+
